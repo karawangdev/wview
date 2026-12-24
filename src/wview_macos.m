@@ -1,5 +1,8 @@
 #import <Cocoa/Cocoa.h>
 #import <WebKit/WebKit.h>
+#if __has_include("embedded_html.h")
+#import "embedded_html.h"
+#endif
 
 @interface WViewAppDelegate : NSObject <NSApplicationDelegate, WKScriptMessageHandler>
 @property (nonatomic, strong) NSWindow *window;
@@ -21,7 +24,22 @@
     if ([cmd isEqualToString:@"ping"]) resp = @"pong";
     else if ([cmd isEqualToString:@"version"]) resp = @"wview 0.1.0";
     else if ([cmd isEqualToString:@"echo"]) resp = arg;
-    else {
+    else if ([cmd isEqualToString:@"clipboard_copy"]) {
+        NSPasteboard *pb = [NSPasteboard generalPasteboard];
+        [pb clearContents];
+        [pb setString:arg forType:NSPasteboardTypeString];
+        resp = @"ok";
+    } else if ([cmd isEqualToString:@"open_url"]) {
+        NSURL *u = [NSURL URLWithString:arg];
+        if (u) [[NSWorkspace sharedWorkspace] openURL:u];
+        resp = u ? @"ok" : @"invalid_url";
+    } else if ([cmd isEqualToString:@"dialog_open"]) {
+        NSOpenPanel *panel = [NSOpenPanel openPanel];
+        [panel setCanChooseFiles:YES];
+        [panel setCanChooseDirectories:NO];
+        [panel setAllowsMultipleSelection:NO];
+        resp = ([panel runModal] == NSModalResponseOK && panel.URL) ? panel.URL.path : @"";
+    } else {
         printf("{\"id\":\"%s\",\"cmd\":\"%s\",\"arg\":\"%s\"}\n", [cid UTF8String], [cmd UTF8String], [arg UTF8String]);
         fflush(stdout);
         resp = [NSString stringWithFormat:@"unhandled:%@", cmd];
@@ -68,7 +86,11 @@
         html = [NSString stringWithContentsOfFile:self.htmlPath encoding:NSUTF8StringEncoding error:nil];
     }
     if (!html) {
+#ifdef WVIEW_EMBEDDED_HTML_H
+        html = [NSString stringWithUTF8String:WVIEW_EMBEDDED_HTML];
+#else
         html = @"<!doctype html><html><body style='font-family:system-ui;background:#0f172a;color:#e2e8f0;padding:2rem'><h1>wview</h1><p>Ultra-light native WebView shell for KarawangDev.</p></body></html>";
+#endif
     }
     NSURL *baseURL = self.htmlPath ? [NSURL fileURLWithPath:[self.htmlPath stringByDeletingLastPathComponent]] : nil;
     [self.webView loadHTMLString:html baseURL:baseURL];
