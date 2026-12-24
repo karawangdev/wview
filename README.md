@@ -41,16 +41,16 @@ karac emit-twin greenhouse.kr > twin.html
 
 ![wview benchmarks](assets/benchmarks.svg)
 
-Measured live opening `examples/bridge_demo.html`:
+Measured head-to-head on this Apple Silicon Mac running the exact same [`examples/greenhouse_app.html`](examples/greenhouse_app.html):
 
-| Metric | Value |
-| :--- | :--- |
-| Binary size (stripped) | **`51.0 KB`** |
-| Clean compile time | **`1.24 s`** |
-| Main `wview` process RSS | **`71.3 MB`** |
-| Total live RSS (incl. WebKit helpers) | **`~129.6 MB`** |
+| Metric | `wview` | Tauri v2 | Electron |
+| :--- | :--- | :--- | :--- |
+| **Disk binary / dist** | **`67 KB`** (`0.067 MB`) | `6.00 MB` (`6,294,568 B`, `89×`) | `259 MB` (`3,865×`) |
+| **Clean build / setup** | **`1.27 s`** | `57.3 s` (377 crates) + `17.3 s` link | `23 s` (`npm` + download) |
+| **Main process live RSS** | **`71.0 MB`** (`72,736 KB`) | `78.7 MB` (`80,608 KB`) | `95.4 MB` |
+| **Runtime dependency** | OS `Cocoa` + `WebKit` | OS `WebKit` + Rust runtime | Bundled Chromium + Node.js |
 
-> **Honest limitation:** Because `wview` uses the OS `WKWebView`, live RAM includes macOS WebKit helper processes (`WebContent` + `GPU`). It is far smaller on disk and faster to compile than Electron/Tauri, though not as low-RAM as a pure GPU/native toolkit without WebKit.
+> **Honest note:** `wview` and Tauri both spawn macOS `WebKit` helper processes (`WebContent` + `GPU`) while rendering. Winning on binary size and build speed does not yet mean production parity — cross-platform (`WebKitGTK`, `WebView2`), event push, tray/menu/notifications, IPC permissions, and hot-reload remain on the roadmap.
 
 ## License
 MIT
