@@ -29,6 +29,19 @@
         [pb clearContents];
         [pb setString:arg forType:NSPasteboardTypeString];
         resp = @"ok";
+    } else if ([cmd isEqualToString:@"clipboard_read"]) {
+        NSString *s = [[NSPasteboard generalPasteboard] stringForType:NSPasteboardTypeString];
+        resp = s ?: @"";
+    } else if ([cmd isEqualToString:@"set_title"]) {
+        [self.window setTitle:arg ?: @"wview"];
+        resp = @"ok";
+    } else if ([cmd isEqualToString:@"notify"]) {
+        NSString *safeMsg = [arg stringByReplacingOccurrencesOfString:@"\"" withString:@"\\\""];
+        NSString *script = [NSString stringWithFormat:@"display notification \"%@\" with title \"wview\"", safeMsg];
+        NSTask *task = [[NSTask alloc] init];
+        task.launchPath = @"/usr/bin/osascript";
+        task.arguments = @[@"-e", script];
+        @try { [task launch]; resp = @"ok"; } @catch (NSException *e) { resp = @"error"; }
     } else if ([cmd isEqualToString:@"open_url"]) {
         NSURL *u = [NSURL URLWithString:arg];
         if (u) [[NSWorkspace sharedWorkspace] openURL:u];
@@ -43,6 +56,16 @@
         [panel setCanChooseFiles:YES];
         [panel setCanChooseDirectories:NO];
         [panel setAllowsMultipleSelection:NO];
+        resp = ([panel runModal] == NSModalResponseOK && panel.URL) ? panel.URL.path : @"";
+    } else if ([cmd isEqualToString:@"dialog_dir"]) {
+        NSOpenPanel *panel = [NSOpenPanel openPanel];
+        [panel setCanChooseFiles:NO];
+        [panel setCanChooseDirectories:YES];
+        [panel setAllowsMultipleSelection:NO];
+        resp = ([panel runModal] == NSModalResponseOK && panel.URL) ? panel.URL.path : @"";
+    } else if ([cmd isEqualToString:@"dialog_save"]) {
+        NSSavePanel *panel = [NSSavePanel savePanel];
+        if (arg.length > 0) [panel setNameFieldStringValue:arg];
         resp = ([panel runModal] == NSModalResponseOK && panel.URL) ? panel.URL.path : @"";
     } else {
         printf("{\"id\":\"%s\",\"cmd\":\"%s\",\"arg\":\"%s\"}\n", [cid UTF8String], [cmd UTF8String], [arg UTF8String]);
