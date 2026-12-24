@@ -33,6 +33,11 @@
         NSURL *u = [NSURL URLWithString:arg];
         if (u) [[NSWorkspace sharedWorkspace] openURL:u];
         resp = u ? @"ok" : @"invalid_url";
+    } else if ([cmd isEqualToString:@"sys_info"]) {
+        NSProcessInfo *pi = [NSProcessInfo processInfo];
+        double ramGB = (double)pi.physicalMemory / (1024.0 * 1024.0 * 1024.0);
+        resp = [NSString stringWithFormat:@"%lu cores · %.1f GB RAM · %@",
+                (unsigned long)pi.processorCount, ramGB, pi.operatingSystemVersionString];
     } else if ([cmd isEqualToString:@"dialog_open"]) {
         NSOpenPanel *panel = [NSOpenPanel openPanel];
         [panel setCanChooseFiles:YES];
@@ -45,8 +50,10 @@
         resp = [NSString stringWithFormat:@"unhandled:%@", cmd];
     }
 
-    NSString *safeResp = [[resp stringByReplacingOccurrencesOfString:@"\\" withString:@"\\\\"]
-                              stringByReplacingOccurrencesOfString:@"'" withString:@"\\'"];
+    NSString *safeResp = [[[[resp stringByReplacingOccurrencesOfString:@"\\" withString:@"\\\\"]
+                                 stringByReplacingOccurrencesOfString:@"'" withString:@"\\'"]
+                                stringByReplacingOccurrencesOfString:@"\n" withString:@"\\n"]
+                               stringByReplacingOccurrencesOfString:@"\r" withString:@"\\r"];
     NSString *js = [NSString stringWithFormat:@"window.__wview_resolve && window.__wview_resolve('%@','%@');", cid, safeResp];
     [self.webView evaluateJavaScript:js completionHandler:nil];
 }
