@@ -1,7 +1,7 @@
 #import <Cocoa/Cocoa.h>
 #import <WebKit/WebKit.h>
 
-@interface WViewAppDelegate : NSObject <NSApplicationDelegate>
+@interface WViewAppDelegate : NSObject <NSApplicationDelegate, WKScriptMessageHandler>
 @property (nonatomic, strong) NSWindow *window;
 @property (nonatomic, strong) WKWebView *webView;
 @property (nonatomic, strong) NSString *htmlPath;
@@ -9,6 +9,30 @@
 @end
 
 @implementation WViewAppDelegate
+- (void)userContentController:(WKUserContentController *)userContentController
+      didReceiveScriptMessage:(WKScriptMessage *)message {
+    if (![message.name isEqualToString:@"wview"] || ![message.body isKindOfClass:[NSDictionary class]]) return;
+    NSDictionary *msg = (NSDictionary *)message.body;
+    NSString *cid = [msg[@"id"] isKindOfClass:[NSString class]] ? msg[@"id"] : @"";
+    NSString *cmd = [msg[@"cmd"] isKindOfClass:[NSString class]] ? msg[@"cmd"] : @"";
+    NSString *arg = msg[@"arg"] ? [NSString stringWithFormat:@"%@", msg[@"arg"]] : @"";
+
+    NSString *resp = nil;
+    if ([cmd isEqualToString:@"ping"]) resp = @"pong";
+    else if ([cmd isEqualToString:@"version"]) resp = @"wview 0.1.0";
+    else if ([cmd isEqualToString:@"echo"]) resp = arg;
+    else {
+        printf("{\"id\":\"%s\",\"cmd\":\"%s\",\"arg\":\"%s\"}\n", [cid UTF8String], [cmd UTF8String], [arg UTF8String]);
+        fflush(stdout);
+        resp = [NSString stringWithFormat:@"unhandled:%@", cmd];
+    }
+
+    NSString *safeResp = [[resp stringByReplacingOccurrencesOfString:@"\\" withString:@"\\\\"]
+                              stringByReplacingOccurrencesOfString:@"'" withString:@"\\'"];
+    NSString *js = [NSString stringWithFormat:@"window.__wview_resolve && window.__wview_resolve('%@','%@');", cid, safeResp];
+    [self.webView evaluateJavaScript:js completionHandler:nil];
+}
+
 - (void)applicationDidFinishLaunching:(NSNotification *)notification {
     NSRect frame = NSMakeRect(0, 0, 820, 620);
     self.window = [[NSWindow alloc] initWithContentRect:frame
@@ -19,7 +43,25 @@
                                                 backing:NSBackingStoreBuffered
                                                   defer:NO];
     [self.window setTitle:self.titleText ?: @"wview"];
-    self.webView = [[WKWebView alloc] initWithFrame:frame];
+
+    WKWebViewConfiguration *cfg = [[WKWebViewConfiguration alloc] init];
+    WKUserContentController *ucc = [[WKUserContentController alloc] init];
+    [ucc addScriptMessageHandler:self name:@"wview"];
+    NSString *bridgeJS =
+        @"window.__wview_pending={};"
+         "window.__wview_resolve=function(id,val){const r=window.__wview_pending[id];if(r){delete window.__wview_pending[id];r(val);}};"
+         "window.wview={invoke:function(cmd,arg){return new Promise(function(resolve){"
+         "const id=String(Date.now())+'_'+Math.random().toString(36).slice(2);"
+         "window.__wview_pending[id]=resolve;"
+         "window.webkit.messageHandlers.wview.postMessage({id:id,cmd:cmd,arg:arg===undefined?'':arg});"
+         "});}};";
+    WKUserScript *script = [[WKUserScript alloc] initWithSource:bridgeJS
+                                                  injectionTime:WKUserScriptInjectionTimeAtDocumentStart
+                                               forMainFrameOnly:YES];
+    [ucc addUserScript:script];
+    cfg.userContentController = ucc;
+
+    self.webView = [[WKWebView alloc] initWithFrame:frame configuration:cfg];
 
     NSString *html = nil;
     if (self.htmlPath) {

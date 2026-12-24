@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>wview Bridge Demo</title>
+  <style>
+    body { font-family: system-ui, sans-serif; background: #0f172a; color: #e2e8f0; max-width: 640px; margin: 2rem auto; padding: 0 1rem; }
+    button { background: #2563eb; color: #fff; border: 0; border-radius: 6px; padding: .5rem 1rem; cursor: pointer; margin-right: .5rem; }
+    pre { background: #1e293b; border: 1px solid #334155; padding: 1rem; border-radius: 8px; }
+  </style>
+</head>
+<body>
+  <h1>wview IPC Bridge</h1>
+  <p>Minimal <code>window.wview.invoke(cmd, arg)</code> bridge (no Chromium, no Node.js).</p>
+  <button onclick="run('ping')">ping</button>
+  <button onclick="run('version')">version</button>
+  <button onclick="run('echo', 'halo dari JS')">echo</button>
+  <pre id="out">Click a button to invoke native handler...</pre>
+  <script>
+    async function run(cmd, arg) {
+      const res = await window.wview.invoke(cmd, arg);
+      out.textContent = `${cmd}(${arg || ''}) -> ${res}`;
+    }
+  </script>
+</body>
+</html>
