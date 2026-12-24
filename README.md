@@ -39,6 +39,8 @@ karac emit-twin greenhouse.kr > twin.html
 
 ## Benchmarks (Apple Silicon macOS)
 
+![wview benchmarks](assets/benchmarks.svg)
+
 Measured live opening `examples/bridge_demo.html`:
 
 | Metric | Value |
