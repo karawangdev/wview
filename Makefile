@@ -15,9 +15,10 @@ embed:
 	$(MAKE) build
 
 bundle: embed
-	mkdir -p $(APP_NAME).app/Contents/MacOS
+	mkdir -p $(APP_NAME).app/Contents/MacOS $(APP_NAME).app/Contents/Resources
 	cp wview $(APP_NAME).app/Contents/MacOS/$(APP_NAME)
-	printf '<?xml version="1.0" encoding="UTF-8"?>\n<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">\n<plist version="1.0"><dict><key>CFBundleExecutable</key><string>%s</string><key>CFBundleIdentifier</key><string>dev.karawang.wview</string><key>CFBundleName</key><string>%s</string><key>CFBundleVersion</key><string>0.1.0</string></dict></plist>\n' "$(APP_NAME)" "$(APP_NAME)" > $(APP_NAME).app/Contents/Info.plist
+	if [ -f assets/wview.icns ]; then cp assets/wview.icns $(APP_NAME).app/Contents/Resources/app.icns; fi
+	printf '<?xml version="1.0" encoding="UTF-8"?>\n<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">\n<plist version="1.0"><dict><key>CFBundleExecutable</key><string>%s</string><key>CFBundleIconFile</key><string>app.icns</string><key>CFBundleIdentifier</key><string>dev.karawang.wview</string><key>CFBundleName</key><string>%s</string><key>CFBundleVersion</key><string>0.1.0</string></dict></plist>\n' "$(APP_NAME)" "$(APP_NAME)" > $(APP_NAME).app/Contents/Info.plist
 	@echo "Built bundle: $(APP_NAME).app"
 
 install: build
