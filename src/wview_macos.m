@@ -10,6 +10,10 @@
 @property (nonatomic, strong) NSString *htmlPath;
 @property (nonatomic, strong) NSString *titleText;
 @property (nonatomic, strong) NSString *allowCaps;
+@property (nonatomic, strong) NSString *backendPath;
+@property (nonatomic, strong) NSTask *backendTask;
+@property (nonatomic, strong) NSPipe *backendIn;
+@property (nonatomic, strong) NSPipe *backendOut;
 @end
 
 @implementation WViewAppDelegate
@@ -103,9 +107,16 @@
         }
         }
     } else {
-        printf("{\"id\":\"%s\",\"cmd\":\"%s\",\"arg\":\"%s\"}\n", [cid UTF8String], [cmd UTF8String], [arg UTF8String]);
-        fflush(stdout);
-        resp = [NSString stringWithFormat:@"unhandled:%@", cmd];
+        NSString *line = [NSString stringWithFormat:@"{\"id\":\"%@\",\"cmd\":\"%@\",\"arg\":\"%@\"}\n", cid, cmd, arg];
+        if (self.backendIn) {
+            NSData *d = [line dataUsingEncoding:NSUTF8StringEncoding];
+            @try { [[self.backendIn fileHandleForWriting] writeData:d]; } @catch (NSException *e) {}
+            resp = @"forwarded";
+        } else {
+            fputs([line UTF8String], stdout);
+            fflush(stdout);
+            resp = [NSString stringWithFormat:@"unhandled:%@", cmd];
+        }
     }
 
     NSString *safeResp = [[[[resp stringByReplacingOccurrencesOfString:@"\\" withString:@"\\\\"]
@@ -166,6 +177,39 @@
     [self.window center];
     [self.window makeKeyAndOrderFront:nil];
     [NSApp activateIgnoringOtherApps:YES];
+
+    if (self.backendPath && self.backendPath.length > 0) {
+        self.backendIn = [NSPipe pipe];
+        self.backendOut = [NSPipe pipe];
+        self.backendTask = [[NSTask alloc] init];
+        self.backendTask.launchPath = self.backendPath;
+        self.backendTask.standardInput = self.backendIn;
+        self.backendTask.standardOutput = self.backendOut;
+        __weak typeof(self) weakSelf = self;
+        self.backendOut.fileHandleForReading.readabilityHandler = ^(NSFileHandle *fh) {
+            NSData *data = fh.availableData;
+            if (data.length == 0) return;
+            NSString *txt = [[NSString alloc] initWithData:data encoding:NSUTF8StringEncoding];
+            if (!txt) return;
+            NSString *esc = [[[[txt stringByReplacingOccurrencesOfString:@"\\" withString:@"\\\\"]
+                                    stringByReplacingOccurrencesOfString:@"'" withString:@"\\'"]
+                                   stringByReplacingOccurrencesOfString:@"\n" withString:@"\\n"]
+                                  stringByReplacingOccurrencesOfString:@"\r" withString:@"\\r"];
+            dispatch_async(dispatch_get_main_queue(), ^{
+                NSString *js = [NSString stringWithFormat:@"window.__wview_emit && window.__wview_emit('message','%@');", esc];
+                [weakSelf.webView evaluateJavaScript:js completionHandler:nil];
+            });
+        };
+        @try { [self.backendTask launch]; } @catch (NSException *e) {
+            fprintf(stderr, "wview: failed to launch backend %s\n", [self.backendPath UTF8String]);
+        }
+    }
+}
+
+- (void)applicationWillTerminate:(NSNotification *)notification {
+    if (self.backendTask && self.backendTask.isRunning) {
+        [self.backendTask terminate];
+    }
 }
 
 - (BOOL)applicationShouldTerminateAfterLastWindowClosed:(NSApplication *)sender {
@@ -193,7 +237,7 @@ int main(int argc, const char *argv[]) {
             if (strcmp(argv[i], "--title") == 0 && i + 1 < argc) {
                 delegate.titleText = [NSString stringWithUTF8String:argv[++i]];
             } else if (strcmp(argv[i], "--backend") == 0 && i + 1 < argc) {
-                i++; // reserved for sidecar IPC backend spawn
+                delegate.backendPath = [NSString stringWithUTF8String:argv[++i]];
             } else if (strcmp(argv[i], "--allow") == 0 && i + 1 < argc) {
                 delegate.allowCaps = [NSString stringWithUTF8String:argv[++i]];
             } else if (argv[i][0] != '-') {
