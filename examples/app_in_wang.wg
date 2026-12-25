@@ -1,0 +1,9 @@
+// Pure-Wang app launching a native macOS WKWebView window via extern fn FFI!
+extern fn wview_open(title: str, html_path: str) -> i64
+
+fn main() {
+    let rc: i64 = wview_open("Kara Greenhouse — Driven by Wang", "examples/greenhouse_app.html")
+    if rc == 0 {
+        print("closed cleanly")
+    }
+}
