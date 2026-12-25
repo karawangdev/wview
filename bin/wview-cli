@@ -16,15 +16,19 @@ DIR="${2:-.}"
 read_conf() {
     APP_NAME="WViewApp"
     TITLE="WView App"
-    HTML="web/index.html"
-    BACKEND="backend.wg"
+    VERSION="0.1.0"
+    HTML="src/web/index.html"
+    BACKEND="src/backend.wg"
+    ALLOW=""
     if [ -f "$1/wview.conf" ]; then
         while IFS='=' read -r k v; do
             case "$k" in
                 name) APP_NAME="$v" ;;
                 title) TITLE="$v" ;;
+                version) VERSION="$v" ;;
                 html) HTML="$v" ;;
                 backend) BACKEND="$v" ;;
+                allow) ALLOW="$v" ;;
             esac
         done < "$1/wview.conf"
     fi
@@ -32,14 +36,16 @@ read_conf() {
 
 case "$CMD" in
     init)
-        mkdir -p "$DIR/web"
+        mkdir -p "$DIR/src/web" "$DIR/assets"
         cat > "$DIR/wview.conf" <<EOF
 name=$(basename "$DIR")
 title=$(basename "$DIR")
-html=web/index.html
-backend=backend.wg
+version=0.1.0
+html=src/web/index.html
+backend=src/backend.wg
+allow=fs,dialog,net
 EOF
-        cat > "$DIR/web/index.html" <<'EOF'
+        cat > "$DIR/src/web/index.html" <<'EOF'
 <!doctype html>
 <html lang="en">
 <head>
@@ -64,7 +70,7 @@ EOF
 </body>
 </html>
 EOF
-        cat > "$DIR/backend.wg" <<'EOF'
+        cat > "$DIR/src/backend.wg" <<'EOF'
 fn main() {
     let raw: str = read_all_stdin()
     print("{\"ok\":true,\"echo\":\"" + str_trim(raw) + "\"}")
@@ -76,9 +82,10 @@ EOF
 This project uses **wview** (ultra-light native WebView shell + optional Wang backend), NOT Electron or Tauri.
 
 ## Files
-- `wview.conf` — `name`, `title`, `html`, `backend`
-- `web/index.html` — UI (HTML/CSS/JS)
-- `backend.wg` — optional pure-Wang backend (`stdin` -> `stdout` JSON lines)
+- `wview.conf` — `name`, `title`, `version`, `html`, `backend`, `allow`
+- `src/web/index.html` — UI (HTML/CSS/JS)
+- `src/backend.wg` — optional pure-Wang backend (`stdin` -> `stdout` JSON lines)
+- `assets/` — optional custom app icon (`icon.png`; defaults to `wview.icns`)
 
 ## Commands
 - `wview dev .` — run app in dev mode
