@@ -9,9 +9,15 @@
 @property (nonatomic, strong) WKWebView *webView;
 @property (nonatomic, strong) NSString *htmlPath;
 @property (nonatomic, strong) NSString *titleText;
+@property (nonatomic, strong) NSString *allowCaps;
 @end
 
 @implementation WViewAppDelegate
+- (BOOL)hasCap:(NSString *)cap {
+    if (!self.allowCaps || self.allowCaps.length == 0) return YES;
+    NSArray *parts = [self.allowCaps componentsSeparatedByString:@","];
+    return [parts containsObject:cap];
+}
 - (void)userContentController:(WKUserContentController *)userContentController
       didReceiveScriptMessage:(WKScriptMessage *)message {
     if (![message.name isEqualToString:@"wview"] || ![message.body isKindOfClass:[NSDictionary class]]) return;
@@ -43,35 +49,48 @@
         task.arguments = @[@"-e", script];
         @try { [task launch]; resp = @"ok"; } @catch (NSException *e) { resp = @"error"; }
     } else if ([cmd isEqualToString:@"open_url"]) {
-        NSURL *u = [NSURL URLWithString:arg];
-        if (u) [[NSWorkspace sharedWorkspace] openURL:u];
-        resp = u ? @"ok" : @"invalid_url";
+        if (![self hasCap:@"net"]) {
+            resp = @"denied:net";
+        } else {
+            NSURL *u = [NSURL URLWithString:arg];
+            if (u) [[NSWorkspace sharedWorkspace] openURL:u];
+            resp = u ? @"ok" : @"invalid_url";
+        }
     } else if ([cmd isEqualToString:@"sys_info"]) {
         NSProcessInfo *pi = [NSProcessInfo processInfo];
         double ramGB = (double)pi.physicalMemory / (1024.0 * 1024.0 * 1024.0);
         resp = [NSString stringWithFormat:@"%lu cores · %.1f GB RAM · %@",
                 (unsigned long)pi.processorCount, ramGB, pi.operatingSystemVersionString];
     } else if ([cmd isEqualToString:@"dialog_open"]) {
+        if (![self hasCap:@"dialog"]) { resp = @"denied:dialog"; } else {
         NSOpenPanel *panel = [NSOpenPanel openPanel];
         [panel setCanChooseFiles:YES];
         [panel setCanChooseDirectories:NO];
         [panel setAllowsMultipleSelection:NO];
         resp = ([panel runModal] == NSModalResponseOK && panel.URL) ? panel.URL.path : @"";
+        }
     } else if ([cmd isEqualToString:@"dialog_dir"]) {
+        if (![self hasCap:@"dialog"]) { resp = @"denied:dialog"; } else {
         NSOpenPanel *panel = [NSOpenPanel openPanel];
         [panel setCanChooseFiles:NO];
         [panel setCanChooseDirectories:YES];
         [panel setAllowsMultipleSelection:NO];
         resp = ([panel runModal] == NSModalResponseOK && panel.URL) ? panel.URL.path : @"";
+        }
     } else if ([cmd isEqualToString:@"dialog_save"]) {
+        if (![self hasCap:@"dialog"]) { resp = @"denied:dialog"; } else {
         NSSavePanel *panel = [NSSavePanel savePanel];
         if (arg.length > 0) [panel setNameFieldStringValue:arg];
         resp = ([panel runModal] == NSModalResponseOK && panel.URL) ? panel.URL.path : @"";
+        }
     } else if ([cmd isEqualToString:@"fs_read"]) {
+        if (![self hasCap:@"fs"]) { resp = @"denied:fs"; } else {
         NSError *err = nil;
         NSString *content = [NSString stringWithContentsOfFile:arg encoding:NSUTF8StringEncoding error:&err];
         resp = content ?: [NSString stringWithFormat:@"error:%@", err.localizedDescription ?: @"read_failed"];
+        }
     } else if ([cmd isEqualToString:@"fs_write"]) {
+        if (![self hasCap:@"fs"]) { resp = @"denied:fs"; } else {
         NSRange sep = [arg rangeOfString:@"\n"];
         if (sep.location == NSNotFound) {
             resp = @"error:expected path\\ncontent";
@@ -81,6 +100,7 @@
             NSError *err = nil;
             BOOL ok = [fbody writeToFile:fpath atomically:YES encoding:NSUTF8StringEncoding error:&err];
             resp = ok ? @"ok" : [NSString stringWithFormat:@"error:%@", err.localizedDescription ?: @"write_failed"];
+        }
         }
     } else {
         printf("{\"id\":\"%s\",\"cmd\":\"%s\",\"arg\":\"%s\"}\n", [cid UTF8String], [cmd UTF8String], [arg UTF8String]);
@@ -175,7 +195,7 @@ int main(int argc, const char *argv[]) {
             } else if (strcmp(argv[i], "--backend") == 0 && i + 1 < argc) {
                 i++; // reserved for sidecar IPC backend spawn
             } else if (strcmp(argv[i], "--allow") == 0 && i + 1 < argc) {
-                i++; // reserved for IPC capability allowlist
+                delegate.allowCaps = [NSString stringWithUTF8String:argv[++i]];
             } else if (argv[i][0] != '-') {
                 delegate.htmlPath = [NSString stringWithUTF8String:argv[i]];
             }
