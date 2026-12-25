@@ -90,7 +90,30 @@ EOF
             wangc build --strip "$DIR/$BACKEND" -o "$DIR/.wview-backend"
         fi
         make -s -C "$WVIEW_ROOT" build
-        exec "$WVIEW_ROOT/wview" "$DIR/$HTML" --title "$TITLE"
+        BACKEND_FLAG=""
+        if [ -f "$DIR/.wview-backend" ]; then
+            BACKEND_FLAG="--backend $DIR/.wview-backend"
+        fi
+        get_mtime() { stat -f %m "$1" 2>/dev/null || stat -c %Y "$1" 2>/dev/null || echo 0; }
+        LAST="$(get_mtime "$DIR/$HTML")"
+        echo "wview dev: watching $DIR/$HTML (Ctrl+C to stop)"
+        # shellcheck disable=SC2086
+        "$WVIEW_ROOT/wview" "$DIR/$HTML" --title "$TITLE" $BACKEND_FLAG &
+        PID=$!
+        trap 'kill "$PID" 2>/dev/null || true; exit 0' INT TERM
+        while kill -0 "$PID" 2>/dev/null; do
+            sleep 1
+            CUR="$(get_mtime "$DIR/$HTML")"
+            if [ "$CUR" != "$LAST" ]; then
+                LAST="$CUR"
+                echo "wview dev: change detected, reloading..."
+                kill "$PID" 2>/dev/null || true
+                wait "$PID" 2>/dev/null || true
+                # shellcheck disable=SC2086
+                "$WVIEW_ROOT/wview" "$DIR/$HTML" --title "$TITLE" $BACKEND_FLAG &
+                PID=$!
+            fi
+        done
         ;;
     build)
         read_conf "$DIR"
