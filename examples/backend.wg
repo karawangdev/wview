@@ -1,0 +1,22 @@
+// Minimal pure-Wang IPC backend for wview (reads line-delimited commands from stdin, writes JSON responses to stdout).
+
+fn handle_cmd(cmd: str) -> str {
+    if cmd == "ping" {
+        return "{\"ok\":true,\"result\":\"pong from wang\"}"
+    }
+    if cmd == "version" {
+        return "{\"ok\":true,\"result\":\"wview-backend-wang 0.1.0\"}"
+    }
+    return "{\"ok\":false,\"error\":\"unknown command\"}"
+}
+
+fn main() {
+    let raw: str = read_all_stdin()
+    let lines: [str] = str_split(raw, "\n")
+    for line in lines {
+        let cmd: str = str_trim(line)
+        if str_len(cmd) > 0 {
+            print(handle_cmd(cmd))
+        }
+    }
+}
