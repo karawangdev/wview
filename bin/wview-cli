@@ -138,8 +138,12 @@ EOF
     dmg)
         read_conf "$DIR"
         "$0" build "$DIR"
+        STAGE="$(mktemp -d)"
+        cp -R "$DIR/dist/$APP_NAME.app" "$STAGE/"
+        ln -s /Applications "$STAGE/Applications"
         rm -f "$DIR/dist/$APP_NAME.dmg"
-        hdiutil create -volname "$APP_NAME" -srcfolder "$DIR/dist/$APP_NAME.app" -ov -format UDZO "$DIR/dist/$APP_NAME.dmg"
+        hdiutil create -volname "$APP_NAME" -srcfolder "$STAGE" -ov -format UDZO "$DIR/dist/$APP_NAME.dmg"
+        rm -rf "$STAGE"
         echo "Built DMG: $DIR/dist/$APP_NAME.dmg"
         ;;
     *)
