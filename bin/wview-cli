@@ -135,12 +135,20 @@ EOF
         rm -f "$WVIEW_ROOT/src/embedded_html.h"
         echo "Built bundle: $DIR/dist/$APP_NAME.app"
         ;;
+    dmg)
+        read_conf "$DIR"
+        "$0" build "$DIR"
+        rm -f "$DIR/dist/$APP_NAME.dmg"
+        hdiutil create -volname "$APP_NAME" -srcfolder "$DIR/dist/$APP_NAME.app" -ov -format UDZO "$DIR/dist/$APP_NAME.dmg"
+        echo "Built DMG: $DIR/dist/$APP_NAME.dmg"
+        ;;
     *)
         echo "wview-cli 0.1.0 - Boilerplate & dev/build runner for wview"
         echo ""
         echo "Usage:"
-        echo "  wview-cli init <dir>     Scaffold a new wview + Wang project"
-        echo "  wview-cli dev [dir]      Run app in dev mode"
-        echo "  wview-cli build [dir]    Embed HTML, build Wang backend, package .app"
+        echo "  wview init <dir>     Scaffold a new wview + Wang project"
+        echo "  wview dev [dir]      Run app in dev mode (hot-reload)"
+        echo "  wview build [dir]    Embed HTML, build Wang backend, package .app"
+        echo "  wview dmg [dir]      Build macOS .dmg installer"
         ;;
 esac
