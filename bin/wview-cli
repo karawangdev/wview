@@ -1,7 +1,15 @@
 #!/usr/bin/env sh
 set -eu
 
-WVIEW_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+SELF="$0"
+while [ -L "$SELF" ]; do
+    TARGET="$(readlink "$SELF")"
+    case "$TARGET" in
+        /*) SELF="$TARGET" ;;
+        *)  SELF="$(dirname "$SELF")/$TARGET" ;;
+    esac
+done
+WVIEW_ROOT="$(cd "$(dirname "$SELF")/.." && pwd)"
 CMD="${1:-help}"
 DIR="${2:-.}"
 
