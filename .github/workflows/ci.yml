@@ -18,3 +18,9 @@ jobs:
       - uses: actions/checkout@v4
       - run: sudo apt-get update && sudo apt-get install -y libwebkit2gtk-4.1-dev libgtk-3-dev
       - run: cc -O2 src/wview_linux.c $(pkg-config --cflags --libs webkit2gtk-4.1 gtk+-3.0) -o wview-linux && ./wview-linux --version
+
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: gcc -O2 src/wview_windows.c -o wview.exe && ./wview.exe --version
