@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/wview-logo.svg?v=2" width="430" alt="wview — KarawangDev" />
+  <img src="assets/wview-banner.jpg" width="520" alt="wview — KarawangDev" />
 </p>
 
 # wview
