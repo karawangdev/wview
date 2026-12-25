@@ -67,6 +67,21 @@
         NSSavePanel *panel = [NSSavePanel savePanel];
         if (arg.length > 0) [panel setNameFieldStringValue:arg];
         resp = ([panel runModal] == NSModalResponseOK && panel.URL) ? panel.URL.path : @"";
+    } else if ([cmd isEqualToString:@"fs_read"]) {
+        NSError *err = nil;
+        NSString *content = [NSString stringWithContentsOfFile:arg encoding:NSUTF8StringEncoding error:&err];
+        resp = content ?: [NSString stringWithFormat:@"error:%@", err.localizedDescription ?: @"read_failed"];
+    } else if ([cmd isEqualToString:@"fs_write"]) {
+        NSRange sep = [arg rangeOfString:@"\n"];
+        if (sep.location == NSNotFound) {
+            resp = @"error:expected path\\ncontent";
+        } else {
+            NSString *fpath = [arg substringToIndex:sep.location];
+            NSString *fbody = [arg substringFromIndex:sep.location + 1];
+            NSError *err = nil;
+            BOOL ok = [fbody writeToFile:fpath atomically:YES encoding:NSUTF8StringEncoding error:&err];
+            resp = ok ? @"ok" : [NSString stringWithFormat:@"error:%@", err.localizedDescription ?: @"write_failed"];
+        }
     } else {
         printf("{\"id\":\"%s\",\"cmd\":\"%s\",\"arg\":\"%s\"}\n", [cid UTF8String], [cmd UTF8String], [arg UTF8String]);
         fflush(stdout);
@@ -96,9 +111,12 @@
     WKUserContentController *ucc = [[WKUserContentController alloc] init];
     [ucc addScriptMessageHandler:self name:@"wview"];
     NSString *bridgeJS =
-        @"window.__wview_pending={};"
+        @"window.__wview_pending={};window.__wview_listeners={};"
          "window.__wview_resolve=function(id,val){const r=window.__wview_pending[id];if(r){delete window.__wview_pending[id];r(val);}};"
-         "window.wview={invoke:function(cmd,arg){return new Promise(function(resolve){"
+         "window.__wview_emit=function(ev,val){(window.__wview_listeners[ev]||[]).forEach(fn=>fn(val));};"
+         "window.wview={"
+         "on:function(ev,fn){(window.__wview_listeners[ev]=window.__wview_listeners[ev]||[]).push(fn);},"
+         "invoke:function(cmd,arg){return new Promise(function(resolve){"
          "const id=String(Date.now())+'_'+Math.random().toString(36).slice(2);"
          "window.__wview_pending[id]=resolve;"
          "window.webkit.messageHandlers.wview.postMessage({id:id,cmd:cmd,arg:arg===undefined?'':arg});"
