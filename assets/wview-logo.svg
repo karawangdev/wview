@@ -1,14 +1,16 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="360" height="96" viewBox="0 0 360 96">
-  <rect width="360" height="96" rx="14" fill="#0f172a"/>
-  <!-- Minimal native window icon -->
-  <rect x="24" y="20" width="56" height="56" rx="10" fill="#1e293b" stroke="#38bdf8" stroke-width="2.5"/>
-  <rect x="24" y="20" width="56" height="14" rx="10" fill="#38bdf8"/>
-  <rect x="24" y="27" width="56" height="7" fill="#38bdf8"/>
-  <circle cx="34" cy="27" r="2.2" fill="#0f172a"/>
-  <circle cx="42" cy="27" r="2.2" fill="#0f172a"/>
-  <circle cx="50" cy="27" r="2.2" fill="#0f172a"/>
-  <path d="M36 46 L42 63 L48 51 L54 63 L60 46" fill="none" stroke="#38bdf8" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="430" height="156" viewBox="0 0 430 156" role="img" aria-label="wview — KarawangDev">
+  <rect x="0.5" y="0.5" width="429" height="155" rx="16" fill="#090E0C" stroke="#1F2E27" stroke-width="1"/>
+  <!-- Minimal geometric window + W emblem in Karawang palette -->
+  <g transform="translate(36, 36)">
+    <rect x="0" y="0" width="84" height="84" rx="14" fill="#0E1713" stroke="#34D399" stroke-width="3"/>
+    <path d="M0 14 Q0 0 14 0 L70 0 Q84 0 84 14 L84 22 L0 22 Z" fill="#1F2E27"/>
+    <circle cx="14" cy="11" r="3" fill="#34D399"/>
+    <circle cx="25" cy="11" r="3" fill="#2DD4BF"/>
+    <circle cx="36" cy="11" r="3" fill="#7B9487"/>
+    <polygon points="18,36 28,36 34,58 42,40 50,58 56,36 66,36 54,70 46,70 42,57 38,70 30,70" fill="#34D399"/>
+    <polygon points="42,40 46,50 38,50" fill="#2DD4BF"/>
+  </g>
   <!-- Wordmark -->
-  <text x="98" y="54" fill="#f8fafc" font-family="system-ui,-apple-system,sans-serif" font-size="34" font-weight="800" letter-spacing="-0.5">wview</text>
-  <text x="99" y="72" fill="#94a3b8" font-family="system-ui,-apple-system,sans-serif" font-size="11.5" font-weight="500">KarawangDev · Ultra-light Native WebView Shell</text>
+  <text x="148" y="88" fill="#34D399" font-family="system-ui,-apple-system,'SF Pro Display',sans-serif" font-size="48" font-weight="800" letter-spacing="-1.5">wview</text>
+  <text x="150" y="118" font-family="ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace" font-size="13" font-weight="500" fill="#7B9487" letter-spacing="0.6">native webview · wang · 69 kb</text>
 </svg>
