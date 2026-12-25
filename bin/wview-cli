@@ -1,0 +1,96 @@
+#!/usr/bin/env sh
+set -eu
+
+WVIEW_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+CMD="${1:-help}"
+DIR="${2:-.}"
+
+read_conf() {
+    APP_NAME="WViewApp"
+    TITLE="WView App"
+    HTML="web/index.html"
+    BACKEND="backend.wg"
+    if [ -f "$1/wview.conf" ]; then
+        while IFS='=' read -r k v; do
+            case "$k" in
+                name) APP_NAME="$v" ;;
+                title) TITLE="$v" ;;
+                html) HTML="$v" ;;
+                backend) BACKEND="$v" ;;
+            esac
+        done < "$1/wview.conf"
+    fi
+}
+
+case "$CMD" in
+    init)
+        mkdir -p "$DIR/web"
+        cat > "$DIR/wview.conf" <<EOF
+name=$(basename "$DIR")
+title=$(basename "$DIR")
+html=web/index.html
+backend=backend.wg
+EOF
+        cat > "$DIR/web/index.html" <<'EOF'
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>WView App</title>
+  <style>
+    body { font-family: system-ui, sans-serif; background: #0f172a; color: #e2e8f0; max-width: 640px; margin: 2rem auto; padding: 0 1rem; }
+    button { background: #2563eb; color: #fff; border: 0; border-radius: 6px; padding: .5rem 1rem; cursor: pointer; }
+    pre { background: #1e293b; border: 1px solid #334155; padding: 1rem; border-radius: 8px; }
+  </style>
+</head>
+<body>
+  <h1>Hello from wview + Wang</h1>
+  <button onclick="ping()">Ping Native</button>
+  <pre id="out">Ready.</pre>
+  <script>
+    async function ping() {
+      const res = await window.wview.invoke('ping');
+      out.textContent = 'native -> ' + res;
+    }
+  </script>
+</body>
+</html>
+EOF
+        cat > "$DIR/backend.wg" <<'EOF'
+fn main() {
+    let raw: str = read_all_stdin()
+    print("{\"ok\":true,\"echo\":\"" + str_trim(raw) + "\"}")
+}
+EOF
+        echo "Created wview project in $DIR"
+        echo "Next: $0 dev $DIR   or   $0 build $DIR"
+        ;;
+    dev)
+        read_conf "$DIR"
+        if [ -f "$DIR/$BACKEND" ] && command -v wangc >/dev/null 2>&1; then
+            wangc build --strip "$DIR/$BACKEND" -o "$DIR/.wview-backend"
+        fi
+        make -s -C "$WVIEW_ROOT" build
+        exec "$WVIEW_ROOT/wview" "$DIR/$HTML" --title "$TITLE"
+        ;;
+    build)
+        read_conf "$DIR"
+        mkdir -p "$DIR/dist"
+        if [ -f "$DIR/$BACKEND" ] && command -v wangc >/dev/null 2>&1; then
+            wangc build --strip "$DIR/$BACKEND" -o "$DIR/dist/$APP_NAME-backend"
+        fi
+        make -s -C "$WVIEW_ROOT" bundle HTML="$(cd "$DIR" && pwd)/$HTML" APP_NAME="$APP_NAME"
+        rm -rf "$DIR/dist/$APP_NAME.app"
+        mv "$WVIEW_ROOT/$APP_NAME.app" "$DIR/dist/$APP_NAME.app"
+        rm -f "$WVIEW_ROOT/src/embedded_html.h"
+        echo "Built bundle: $DIR/dist/$APP_NAME.app"
+        ;;
+    *)
+        echo "wview-cli 0.1.0 - Boilerplate & dev/build runner for wview"
+        echo ""
+        echo "Usage:"
+        echo "  wview-cli init <dir>     Scaffold a new wview + Wang project"
+        echo "  wview-cli dev [dir]      Run app in dev mode"
+        echo "  wview-cli build [dir]    Embed HTML, build Wang backend, package .app"
+        ;;
+esac
