@@ -157,7 +157,7 @@ int main(int argc, const char *argv[]) {
     if (argc >= 2 && (strcmp(argv[1], "-h") == 0 || strcmp(argv[1], "--help") == 0)) {
         printf("wview 0.1.0 - Ultra-light native WebView shell\n\n");
         printf("Usage:\n");
-        printf("  wview [file.html] [--title \"Window Title\"]\n");
+        printf("  wview [file.html] [--title \"Window Title\"] [--backend <bin>] [--allow fs,dialog,net]\n");
         return 0;
     }
     if (argc >= 2 && (strcmp(argv[1], "-v") == 0 || strcmp(argv[1], "--version") == 0)) {
@@ -172,6 +172,10 @@ int main(int argc, const char *argv[]) {
         for (int i = 1; i < argc; i++) {
             if (strcmp(argv[i], "--title") == 0 && i + 1 < argc) {
                 delegate.titleText = [NSString stringWithUTF8String:argv[++i]];
+            } else if (strcmp(argv[i], "--backend") == 0 && i + 1 < argc) {
+                i++; // reserved for sidecar IPC backend spawn
+            } else if (strcmp(argv[i], "--allow") == 0 && i + 1 < argc) {
+                i++; // reserved for IPC capability allowlist
             } else if (argv[i][0] != '-') {
                 delegate.htmlPath = [NSString stringWithUTF8String:argv[i]];
             }
