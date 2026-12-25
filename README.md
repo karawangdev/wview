@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="assets/wview-logo.svg" width="360" alt="wview — KarawangDev" />
+</p>
+
 # wview
 
 Ultra-light native WebView shell for the **KarawangDev** ecosystem (Wang & Kara).
