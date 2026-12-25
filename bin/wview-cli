@@ -62,6 +62,25 @@ fn main() {
     print("{\"ok\":true,\"echo\":\"" + str_trim(raw) + "\"}")
 }
 EOF
+        cat > "$DIR/AGENTS.md" <<'EOF'
+# wview Project Guide (for AI Agents)
+
+This project uses **wview** (ultra-light native WebView shell + optional Wang backend), NOT Electron or Tauri.
+
+## Files
+- `wview.conf` — `name`, `title`, `html`, `backend`
+- `web/index.html` — UI (HTML/CSS/JS)
+- `backend.wg` — optional pure-Wang backend (`stdin` -> `stdout` JSON lines)
+
+## Commands
+- `wview dev .` — run app in dev mode
+- `wview build .` — embed HTML, compile `backend.wg`, package `.app`
+
+## JS IPC API (`window.wview.invoke(cmd, arg)`)
+Built-ins: `ping`, `version`, `echo`, `sys_info`, `set_title`, `notify`, `open_url`, `clipboard_copy`, `clipboard_read`, `dialog_open`, `dialog_dir`, `dialog_save`, `fs_read`, `fs_write`.
+Events: `window.wview.on('message', fn)`.
+Flags: `--allow fs,dialog,net`, `--backend <bin>`, `--title "..."`.
+EOF
         echo "Created wview project in $DIR"
         echo "Next: $0 dev $DIR   or   $0 build $DIR"
         ;;
